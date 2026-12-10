@@ -6,16 +6,37 @@ let starryPenalty = "飲一啖";
 function addStepperRow(parent, label, min, max, getVal, setVal) {
   const row = document.createElement("div");
   row.className = "row-line";
+
   const name = document.createElement("span");
   name.textContent = label;
+
   const minus = document.createElement("button");
   minus.textContent = "−";
-  const val = document.createElement("b");
-  val.textContent = getVal();
+
+  const val = document.createElement("input");
+  val.type = "text";
+  val.className = "num-input";
+  val.setAttribute("inputmode", "numeric");
+  val.setAttribute("pattern", "[0-9]*");
+  val.value = getVal();
+
   const plus = document.createElement("button");
   plus.textContent = "+";
-  minus.onclick = () => { setVal(Math.max(min, getVal() - 1)); val.textContent = getVal(); };
-  plus.onclick = () => { setVal(Math.min(max, getVal() + 1)); val.textContent = getVal(); };
+
+  function commit(v) {
+    v = Number.isFinite(v) ? v : getVal();
+    v = Math.max(min, Math.min(max, Math.floor(v)));
+    setVal(v);
+    val.value = v;
+  }
+
+  minus.onclick = () => commit(getVal() - 1);
+  plus.onclick = () => commit(getVal() + 1);
+  val.oninput = () => { val.value = val.value.replace(/[^0-9]/g, ""); };
+  val.onfocus = () => val.select();
+  val.onblur = () => commit(parseInt(val.value, 10));
+  val.onkeydown = (e) => { if (e.key === "Enter") val.blur(); };
+
   row.append(name, minus, val, plus);
   parent.appendChild(row);
 }
@@ -34,7 +55,7 @@ function renderStarrySetup() {
 
   const opts = document.getElementById("starry-opts");
   addStepperRow(opts, "玩家人數", 2, 12, () => starryPlayers, (v) => { starryPlayers = v; });
-  addStepperRow(opts, "骰仔數量", 10, 36, () => starryDice, (v) => { starryDice = v; });
+  addStepperRow(opts, "骰仔數量", 10, Infinity, () => starryDice, (v) => { starryDice = v; });
 
   const box = document.createElement("label");
   box.className = "penalty-box";
@@ -54,6 +75,8 @@ function renderStarrySetup() {
 function renderStarryGame() {
   const players = starryPlayers;
   const penalty = starryPenalty;
+  const cell = Math.sqrt(40000 / Math.max(1, starryDice));
+  const diceSize = Math.max(3, Math.min(34, Math.floor(cell - 3)));
   let bowl = Array.from({ length: starryDice }, () => newDie(randomInt(6) + 1));
   let cur = 0;
   let round = 1;
@@ -122,6 +145,8 @@ function renderStarryGame() {
     bowlEl.className = "bowl";
     const layer = document.createElement("div");
     layer.className = "bowl-dice";
+    layer.style.setProperty("--ds", diceSize + "px");
+    layer.style.gap = (diceSize < 12 ? 1 : 4) + "px";
     bowl.forEach((d, i) => {
       const el = createDie(d);
       if (phase === "hit" && matched.includes(i)) el.classList.add("match");
@@ -207,4 +232,28 @@ function renderStarryGame() {
   }
 
   draw();
+  
+  /* ----- 數字輸入同骰仔縮放 ----- */
+.row-line .num-input {
+  width: 90px; padding: 4px 0; text-align: center;
+  font-size: 26px; font-weight: bold; color: #fff;
+  background: transparent; border: none;
+  border-bottom: 2px dashed #8a7bb8; border-radius: 0;
+}
+.row-line .num-input:focus { outline: none; border-bottom-color: #ff4d8d; }
+
+.bowl { overflow: hidden; }
+.bowl .die {
+  width: var(--ds, 32px); height: var(--ds, 32px);
+  padding: calc(var(--ds, 32px) * 0.125);
+  border-radius: calc(var(--ds, 32px) * 0.18);
+}
+.bowl .die i {
+  width: calc(var(--ds, 32px) * 0.19);
+  height: calc(var(--ds, 32px) * 0.19);
+}
+.bowl .die.one i.on {
+  width: calc(var(--ds, 32px) * 0.25);
+  height: calc(var(--ds, 32px) * 0.25);
+}
 }
