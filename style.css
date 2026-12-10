@@ -1,0 +1,150 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { overflow-x: hidden; }
+
+body {
+  margin: 0;
+  font-family: "PingFang HK", "Microsoft JhengHei", Arial, sans-serif;
+  background: #1a1030;
+  color: #fff;
+  text-align: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+header { padding: 16px 10px 0; }
+h1, h2 { margin: 8px 0; }
+main { max-width: 480px; margin: 0 auto; padding: 16px 16px 110px; }
+footer { font-size: 12px; opacity: .6; padding: 10px 20px 90px; }
+
+.menu { display: grid; gap: 12px; }
+
+.btn {
+  padding: 14px 20px;
+  font-size: 18px;
+  border: none;
+  border-radius: 14px;
+  background: #ff4d8d;
+  color: #fff;
+  cursor: pointer;
+  margin: 6px;
+  touch-action: manipulation;
+}
+.btn:active { transform: scale(.96); }
+.btn.secondary { background: #3b2f5c; }
+.btn.pending { background: #2a2145; color: #888; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.menu .btn { margin: 0; padding: 18px; }
+
+.hint { font-size: 14px; opacity: .75; line-height: 1.6; }
+
+/* ----- 揀骰仔數量 ----- */
+.stepper {
+  display: flex; align-items: center; justify-content: center;
+  gap: 24px; margin: 28px 0;
+}
+.stepper button {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: none; font-size: 30px;
+  background: #3b2f5c; color: #fff; cursor: pointer;
+}
+.stepper .num { font-size: 64px; font-weight: bold; min-width: 90px; }
+
+/* ----- 骰盅 ----- */
+.cup-wrap { position: relative; width: min(90vw, 340px); height: 300px; margin: 120px auto 20px; }
+
+.cup {
+  position: absolute; inset: 0;
+  border-radius: 20px 20px 60px 60px;
+  background: radial-gradient(circle at 50% 30%, #2b1f4a, #120a24);
+  border: 4px solid #6b4a2b;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.cup-wrap.shaking { animation: cupShake .12s infinite; }
+
+@keyframes cupShake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-8px, -4px) rotate(-4deg); }
+  75% { transform: translate(8px, 4px) rotate(4deg); }
+}
+
+.dice-layer {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  justify-content: center; align-content: center;
+  padding: 16px;
+}
+
+.die {
+  width: 54px; height: 54px;
+  background: #fff; border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 7px;
+  box-shadow: 0 3px 6px rgba(0,0,0,.5);
+}
+.die i { width: 9px; height: 9px; border-radius: 50%; background: transparent; place-self: center; }
+.die i.on { background: #1a1030; }
+.die.one i.on { background: #e63946; width: 12px; height: 12px; }
+
+/* ----- 骰盅蓋 ----- */
+.lid {
+  position: absolute; left: -6px; right: -6px; top: -6px; bottom: -6px;
+  border-radius: 24px 24px 64px 64px;
+  background: linear-gradient(160deg, #a0693a, #6b4a2b 60%, #4a3119);
+  border: 4px solid #3a2612;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  touch-action: none; cursor: grab;
+  z-index: 5;
+  box-shadow: 0 8px 20px rgba(0,0,0,.6);
+}
+.lid .knob {
+  width: 70px; height: 70px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffd166, #b8860b);
+  box-shadow: 0 4px 8px rgba(0,0,0,.5);
+}
+.lid .tip { font-size: 15px; font-weight: bold; text-shadow: 0 1px 3px #000; }
+
+/* ----- 左下角重擲 ----- */
+.reroll {
+  position: fixed; left: 14px; bottom: 14px;
+  z-index: 20; margin: 0;
+  box-shadow: 0 4px 12px rgba(0,0,0,.5);
+}
+
+/* ----- 幸運骰：揀骰面板 ----- */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(10, 5, 25, .92);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.panel {
+  width: min(94vw, 420px);
+  background: #241a40;
+  border-radius: 20px;
+  padding: 20px 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.6);
+}
+.panel h3 { margin: 0 0 6px; }
+.panel .warn { font-size: 13px; color: #ffd166; margin: 0 0 14px; }
+.pick-dice {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  justify-content: center; margin: 16px 0;
+}
+.pick-dice .die { position: relative; cursor: pointer; }
+.pick-dice .die.selected {
+  outline: 4px solid #ffd166;
+  outline-offset: 3px;
+}
+.pick-dice .die.selected::after {
+  content: "✓";
+  position: absolute; top: -12px; right: -12px;
+  width: 24px; height: 24px; line-height: 24px;
+  border-radius: 50%;
+  background: #ffd166; color: #1a1030;
+  font-size: 15px; font-weight: bold;
+}
+.panel-actions { display: flex; flex-wrap: wrap; justify-content: center; }
