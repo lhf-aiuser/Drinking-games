@@ -2,6 +2,7 @@ const games = [
   { name: "🎲 大話骰", render: renderLiarSetup },
   { name: "🍀 幸運骰", render: renderLuckySetup },
   { name: "🌟 滿天星", render: renderStarrySetup },
+   { name: "♟ 酒杯象棋", render: renderChessSetup },
 ];
 
 function showMenu() {
