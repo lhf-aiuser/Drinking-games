@@ -3,6 +3,7 @@ const games = [
   { name: "🍀 幸運骰", render: renderLuckySetup },
   { name: "🌟 滿天星", render: renderStarrySetup },
    { name: "♟ 酒杯象棋", render: renderChessSetup },
+    { name: "🐎 跑馬仔", render: renderHorseSetup },
 ];
 
 function showMenu() {
