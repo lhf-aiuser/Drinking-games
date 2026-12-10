@@ -77,6 +77,7 @@ function renderStarryGame() {
   const penalty = starryPenalty;
   const cell = Math.sqrt(40000 / Math.max(1, starryDice));
   const diceSize = Math.max(3, Math.min(34, Math.floor(cell - 3)));
+
   let bowl = Array.from({ length: starryDice }, () => newDie(randomInt(6) + 1));
   let cur = 0;
   let round = 1;
@@ -232,28 +233,4 @@ function renderStarryGame() {
   }
 
   draw();
-  
-  /* ----- 數字輸入同骰仔縮放 ----- */
-.row-line .num-input {
-  width: 90px; padding: 4px 0; text-align: center;
-  font-size: 26px; font-weight: bold; color: #fff;
-  background: transparent; border: none;
-  border-bottom: 2px dashed #8a7bb8; border-radius: 0;
-}
-.row-line .num-input:focus { outline: none; border-bottom-color: #ff4d8d; }
-
-.bowl { overflow: hidden; }
-.bowl .die {
-  width: var(--ds, 32px); height: var(--ds, 32px);
-  padding: calc(var(--ds, 32px) * 0.125);
-  border-radius: calc(var(--ds, 32px) * 0.18);
-}
-.bowl .die i {
-  width: calc(var(--ds, 32px) * 0.19);
-  height: calc(var(--ds, 32px) * 0.19);
-}
-.bowl .die.one i.on {
-  width: calc(var(--ds, 32px) * 0.25);
-  height: calc(var(--ds, 32px) * 0.25);
-}
 }
