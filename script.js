@@ -156,7 +156,6 @@ function renderCupGame({ title, n, mode, back }) {
     lid.style.transform = "translateY(0)";
   }
 
-  /* 搖骰盅，只重擲指定嘅骰仔（indices），其餘保持不變 */
   function shakeAndRoll(indices) {
     if (locked) return;
     locked = true;
@@ -172,7 +171,6 @@ function renderCupGame({ title, n, mode, back }) {
 
   const allIndices = () => dice.map((_, i) => i);
 
-  /* ----- 揀骰面板（幸運骰） ----- */
   function openPicker() {
     if (locked || pickerOpen) return;
     pickerOpen = true;
@@ -233,7 +231,6 @@ function renderCupGame({ title, n, mode, back }) {
     refresh();
   }
 
-  /* ----- 拖拉骰盅蓋（滑鼠同觸控共用 pointer events） ----- */
   let startY = null;
   let maxLift = 0;
 
@@ -264,7 +261,6 @@ function renderCupGame({ title, n, mode, back }) {
   lid.addEventListener("lostpointercapture", release);
   lid.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  /* ----- 左下角重擲掣 ----- */
   removeReroll();
   removeOverlay();
   const label = mode === "pick" ? "🎯 揀骰重擲" : "🔄 重擲";
