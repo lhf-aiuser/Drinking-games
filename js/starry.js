@@ -1,0 +1,187 @@
+/* ========== 第 3 隻：滿天星 ========== */
+let starryPlayers = 4;
+let starryDice = 20;
+let starryPenalty = "飲一啖";
+
+function addStepperRow(parent, label, min, max, getVal, setVal) {
+  const row = document.createElement("div");
+  row.className = "row-line";
+  const name = document.createElement("span");
+  name.textContent = label;
+  const minus = document.createElement("button");
+  minus.textContent = "−";
+  const val = document.createElement("b");
+  val.textContent = getVal();
+  const plus = document.createElement("button");
+  plus.textContent = "+";
+  minus.onclick = () => { setVal(Math.max(min, getVal() - 1)); val.textContent = getVal(); };
+  plus.onclick = () => { setVal(Math.min(max, getVal() + 1)); val.textContent = getVal(); };
+  row.append(name, minus, val, plus);
+  parent.appendChild(row);
+}
+
+function renderStarrySetup() {
+  removeReroll();
+  removeOverlay();
+  app.innerHTML = `
+    <h2>🌟 滿天星</h2>
+    <p class="hint">
+      輪流喊 1 至 6 一個數字，擲碗公。中咗就拎走該點數嘅骰仔，冇中就受罰，再喊再擲，直到擲中先換下一位。
+      最後一位玩家擲完，或者碗內骰仔拎晒，就完成一輪。
+    </p>
+    <div class="opts" id="starry-opts"></div>
+  `;
+
+  const opts = document.getElementById("starry-opts");
+  addStepperRow(opts, "玩家人數", 2, 12, () => starryPlayers, (v) => { starryPlayers = v; });
+  addStepperRow(opts, "骰仔數量", 10, 36, () => starryDice, (v) => { starryDice = v; });
+
+  const box = document.createElement("label");
+  box.className = "penalty-box";
+  box.textContent = "受罰內容";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 30;
+  input.value = starryPenalty;
+  input.oninput = () => { starryPenalty = input.value.trim() || "飲一啖"; };
+  box.appendChild(input);
+  opts.appendChild(box);
+
+  app.appendChild(makeButton("開始", "", renderStarryGame));
+  app.appendChild(makeButton("⬅ 返回選單", "secondary", showMenu));
+}
+
+function renderStarryGame() {
+  const players = starryPlayers;
+  const penalty = starryPenalty;
+  let bowl = Array.from({ length: starryDice }, () => newDie(randomInt(6) + 1));
+  let cur = 0;
+  let called = null;
+  let phase = "call";
+  let matched = [];
+  let rolling = false;
+  let endReason = "";
+  const stats = Array.from({ length: players }, () => ({ taken: 0, penalty: 0 }));
+
+  function drawDone() {
+    const maxPen = Math.max(...stats.map((s) => s.penalty));
+    const losers = stats
+      .map((s, i) => ({ s, i }))
+      .filter((x) => maxPen > 0 && x.s.penalty === maxPen)
+      .map((x) => "玩家 " + (x.i + 1));
+
+    app.innerHTML = `
+      <h2>🏁 一輪結束</h2>
+      <p class="hint">${endReason}</p>
+      <table class="score">
+        <tr><th>玩家</th><th>拎走骰仔</th><th>受罰次數</th></tr>
+        ${stats
+          .map((s, i) => `<tr><td>玩家 ${i + 1}</td><td>${s.taken}</td><td>${s.penalty}</td></tr>`)
+          .join("")}
+      </table>
+      <div class="msg">${
+        losers.length ? "😵 受罰最多：" + losers.join("、") : "🎉 今局冇人受罰！"
+      }</div>
+    `;
+    app.appendChild(makeButton("🔁 再玩一次", "", renderStarryGame));
+    app.appendChild(makeButton("⚙ 返回設定", "secondary", renderStarrySetup));
+  }
+
+  function draw() {
+    removeReroll();
+    removeOverlay();
+    if (phase === "done") return drawDone();
+
+    app.innerHTML = `
+      <h2>🌟 滿天星</h2>
+      <div class="turn">輪到：<b>玩家 ${cur + 1}</b> / ${players}</div>
+      <div class="hint">碗內剩餘 ${bowl.length} 粒｜你已拎走 ${stats[cur].taken} 粒｜受罰 ${stats[cur].penalty} 次</div>
+    `;
+
+    const bowlEl = document.createElement("div");
+    bowlEl.className = "bowl";
+    const layer = document.createElement("div");
+    layer.className = "bowl-dice";
+    bowl.forEach((d, i) => {
+      const el = createDie(d);
+      if (phase === "hit" && matched.includes(i)) el.classList.add("match");
+      layer.appendChild(el);
+    });
+    bowlEl.appendChild(layer);
+    app.appendChild(bowlEl);
+
+    const msg = document.createElement("div");
+    msg.className = "msg";
+    app.appendChild(msg);
+
+    if (phase === "call") {
+      msg.textContent = "請喊一個數字（1 至 6）";
+      const grid = document.createElement("div");
+      grid.className = "num-grid";
+      for (let n = 1; n <= 6; n++) {
+        grid.appendChild(makeButton(String(n), "", () => {
+          called = n;
+          phase = "ready";
+          draw();
+        }));
+      }
+      app.appendChild(grid);
+    } else if (phase === "ready") {
+      msg.textContent = `你喊咗「${called}」`;
+      app.appendChild(makeButton("🥣 擲碗公", "", () => {
+        if (rolling) return;
+        rolling = true;
+        bowlEl.classList.add("shaking");
+        setTimeout(() => {
+          bowl = bowl.map(() => newDie(randomInt(6) + 1));
+          matched = [];
+          bowl.forEach((d, i) => { if (d.v === called) matched.push(i); });
+          if (matched.length > 0) {
+            phase = "hit";
+          } else {
+            phase = "miss";
+            stats[cur].penalty++;
+          }
+          rolling = false;
+          draw();
+        }, 900);
+      }));
+      app.appendChild(makeButton("改數字", "secondary", () => {
+        if (rolling) return;
+        called = null;
+        phase = "call";
+        draw();
+      }));
+    } else if (phase === "hit") {
+      msg.textContent = `🎉 中咗 ${matched.length} 粒「${called}」！`;
+      app.appendChild(makeButton("拎走骰仔，下一位 ➜", "", () => {
+        stats[cur].taken += matched.length;
+        bowl = bowl.filter((_, i) => !matched.includes(i));
+        matched = [];
+        called = null;
+        if (bowl.length === 0) {
+          endReason = "碗公入面嘅骰仔已經拎晒。";
+          phase = "done";
+        } else if (cur === players - 1) {
+          endReason = "最後一位玩家已經擲完。";
+          phase = "done";
+        } else {
+          cur++;
+          phase = "call";
+        }
+        draw();
+      }));
+    } else if (phase === "miss") {
+      msg.textContent = `💀 冇出現「${called}」！受罰：${penalty}`;
+      app.appendChild(makeButton("受罰完，再喊數字", "", () => {
+        called = null;
+        phase = "call";
+        draw();
+      }));
+    }
+
+    app.appendChild(makeButton("⬅ 返回設定", "secondary", renderStarrySetup));
+  }
+
+  draw();
+}
