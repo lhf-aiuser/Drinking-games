@@ -27,7 +27,7 @@ function renderStarrySetup() {
     <h2>🌟 滿天星</h2>
     <p class="hint">
       輪流喊 1 至 6 一個數字，擲碗公。中咗就拎走該點數嘅骰仔，冇中就受罰，再喊再擲，直到擲中先換下一位。
-      最後一位玩家擲完，或者碗內骰仔拎晒，就完成一輪。
+      玩家一圈接一圈輪落去，局數不限，直到碗內骰仔拎晒為止。
     </p>
     <div class="opts" id="starry-opts"></div>
   `;
@@ -56,6 +56,7 @@ function renderStarryGame() {
   const penalty = starryPenalty;
   let bowl = Array.from({ length: starryDice }, () => newDie(randomInt(6) + 1));
   let cur = 0;
+  let round = 1;
   let called = null;
   let phase = "call";
   let matched = [];
@@ -71,8 +72,8 @@ function renderStarryGame() {
       .map((x) => "玩家 " + (x.i + 1));
 
     app.innerHTML = `
-      <h2>🏁 一輪結束</h2>
-      <p class="hint">${endReason}</p>
+      <h2>🏁 結算</h2>
+      <p class="hint">${endReason}（共玩 ${round} 圈）</p>
       <table class="score">
         <tr><th>玩家</th><th>拎走骰仔</th><th>受罰次數</th></tr>
         ${stats
@@ -83,8 +84,27 @@ function renderStarryGame() {
         losers.length ? "😵 受罰最多：" + losers.join("、") : "🎉 今局冇人受罰！"
       }</div>
     `;
-    app.appendChild(makeButton("🔁 再玩一次", "", renderStarryGame));
+    app.appendChild(makeButton("🔁 重新一局", "", renderStarryGame));
     app.appendChild(makeButton("⚙ 返回設定", "secondary", renderStarrySetup));
+  }
+
+  function restartGame() {
+    if (rolling) return;
+    if (confirm("確定要重新一局？目前成績會清除。")) renderStarryGame();
+  }
+
+  function settleGame() {
+    if (rolling) return;
+    if (confirm("確定要結算？")) {
+      endReason = "已手動結算";
+      phase = "done";
+      draw();
+    }
+  }
+
+  function backToSetup() {
+    if (rolling) return;
+    renderStarrySetup();
   }
 
   function draw() {
@@ -94,7 +114,7 @@ function renderStarryGame() {
 
     app.innerHTML = `
       <h2>🌟 滿天星</h2>
-      <div class="turn">輪到：<b>玩家 ${cur + 1}</b> / ${players}</div>
+      <div class="turn">第 ${round} 圈｜輪到：<b>玩家 ${cur + 1}</b> / ${players}</div>
       <div class="hint">碗內剩餘 ${bowl.length} 粒｜你已拎走 ${stats[cur].taken} 粒｜受罰 ${stats[cur].penalty} 次</div>
     `;
 
@@ -160,13 +180,14 @@ function renderStarryGame() {
         matched = [];
         called = null;
         if (bowl.length === 0) {
-          endReason = "碗公入面嘅骰仔已經拎晒。";
-          phase = "done";
-        } else if (cur === players - 1) {
-          endReason = "最後一位玩家已經擲完。";
+          endReason = "碗公入面嘅骰仔已經拎晒";
           phase = "done";
         } else {
           cur++;
+          if (cur >= players) {
+            cur = 0;
+            round++;
+          }
           phase = "call";
         }
         draw();
@@ -180,7 +201,9 @@ function renderStarryGame() {
       }));
     }
 
-    app.appendChild(makeButton("⬅ 返回設定", "secondary", renderStarrySetup));
+    app.appendChild(makeButton("🔁 重新一局", "secondary", restartGame));
+    app.appendChild(makeButton("🏁 結算", "secondary", settleGame));
+    app.appendChild(makeButton("⬅ 返回設定", "secondary", backToSetup));
   }
 
   draw();
