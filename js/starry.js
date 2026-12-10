@@ -2,6 +2,19 @@
 let starryPlayers = 4;
 let starryDice = 20;
 let starryPenalty = "飲一啖";
+let starryNames = [];
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function playerName(i) {
+  const n = (starryNames[i] || "").trim();
+  return n || "玩家 " + (i + 1);
+}
 
 function addStepperRow(parent, label, min, max, getVal, setVal) {
   const row = document.createElement("div");
@@ -54,7 +67,38 @@ function renderStarrySetup() {
   `;
 
   const opts = document.getElementById("starry-opts");
-  addStepperRow(opts, "玩家人數", 2, 12, () => starryPlayers, (v) => { starryPlayers = v; });
+
+  const namesBox = document.createElement("div");
+  namesBox.className = "names-box";
+
+  function drawNames() {
+    namesBox.innerHTML = "";
+    const title = document.createElement("div");
+    title.className = "names-title";
+    title.textContent = "玩家名稱（可留空）";
+    namesBox.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "names";
+    for (let i = 0; i < starryPlayers; i++) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 12;
+      input.placeholder = "玩家 " + (i + 1);
+      input.value = starryNames[i] || "";
+      input.oninput = () => { starryNames[i] = input.value; };
+      grid.appendChild(input);
+    }
+    namesBox.appendChild(grid);
+  }
+
+  addStepperRow(opts, "玩家人數", 2, 12, () => starryPlayers, (v) => {
+    starryPlayers = v;
+    drawNames();
+  });
+  opts.appendChild(namesBox);
+  drawNames();
+
   addStepperRow(opts, "骰仔數量", 10, Infinity, () => starryDice, (v) => { starryDice = v; });
 
   const box = document.createElement("label");
@@ -75,6 +119,7 @@ function renderStarrySetup() {
 function renderStarryGame() {
   const players = starryPlayers;
   const penalty = starryPenalty;
+  const nm = (i) => esc(playerName(i));
   const cell = Math.sqrt(40000 / Math.max(1, starryDice));
   const diceSize = Math.max(3, Math.min(34, Math.floor(cell - 3)));
 
@@ -93,7 +138,7 @@ function renderStarryGame() {
     const losers = stats
       .map((s, i) => ({ s, i }))
       .filter((x) => maxPen > 0 && x.s.penalty === maxPen)
-      .map((x) => "玩家 " + (x.i + 1));
+      .map((x) => nm(x.i));
 
     app.innerHTML = `
       <h2>🏁 結算</h2>
@@ -101,7 +146,7 @@ function renderStarryGame() {
       <table class="score">
         <tr><th>玩家</th><th>拎走骰仔</th><th>受罰次數</th></tr>
         ${stats
-          .map((s, i) => `<tr><td>玩家 ${i + 1}</td><td>${s.taken}</td><td>${s.penalty}</td></tr>`)
+          .map((s, i) => `<tr><td>${nm(i)}</td><td>${s.taken}</td><td>${s.penalty}</td></tr>`)
           .join("")}
       </table>
       <div class="msg">${
@@ -138,9 +183,18 @@ function renderStarryGame() {
 
     app.innerHTML = `
       <h2>🌟 滿天星</h2>
-      <div class="turn">第 ${round} 圈｜輪到：<b>玩家 ${cur + 1}</b> / ${players}</div>
-      <div class="hint">碗內剩餘 ${bowl.length} 粒｜你已拎走 ${stats[cur].taken} 粒｜受罰 ${stats[cur].penalty} 次</div>
+      <div class="turn">第 ${round} 圈｜輪到：<b id="cur-name" class="editable">${nm(cur)} ✏️</b></div>
+      <div class="hint">碗內剩餘 ${bowl.length} 粒｜已拎走 ${stats[cur].taken} 粒｜受罰 ${stats[cur].penalty} 次</div>
     `;
+
+    document.getElementById("cur-name").onclick = () => {
+      if (rolling) return;
+      const v = prompt("改玩家名稱：", playerName(cur));
+      if (v !== null) {
+        starryNames[cur] = v.trim().slice(0, 12);
+        draw();
+      }
+    };
 
     const bowlEl = document.createElement("div");
     bowlEl.className = "bowl";
@@ -173,7 +227,7 @@ function renderStarryGame() {
       }
       app.appendChild(grid);
     } else if (phase === "ready") {
-      msg.textContent = `你喊咗「${called}」`;
+      msg.textContent = `喊咗「${called}」`;
       app.appendChild(makeButton("🥣 擲碗公", "", () => {
         if (rolling) return;
         rolling = true;
