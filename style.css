@@ -210,3 +210,26 @@ input { -webkit-user-select: text; user-select: text; }
 
 table.score { width: 100%; border-collapse: collapse; margin: 14px 0; }
 table.score th, table.score td { padding: 8px; border-bottom: 1px solid #3b2f5c; }
+/* ----- 酒杯象棋 ----- */
+.chess-rules {
+  background: #2a2145; border-radius: 10px;
+  padding: 12px; margin: 12px 0; line-height: 1.8; font-size: 15px;
+}
+.chess-top { display: flex; gap: 8px; margin: 8px 0; }
+.chess-side {
+  flex: 1; padding: 8px; border-radius: 10px; background: #2a2145;
+  font-size: 15px; border: 2px solid transparent;
+}
+.chess-side small { color: #bdb2dd; }
+.chess-side.active { border-color: #ff4d8d; }
+.chess-banner {
+  min-height: 48px; padding: 8px; margin: 8px 0; border-radius: 10px;
+  background: #3b2f5c; font-weight: bold; font-size: 16px;
+}
+.chess-board { display: flex; justify-content: center; }
+.chess-svg {
+  width: 100%; max-width: 380px; height: auto;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.chess-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.chess-btns .btn { margin: 0; }
