@@ -144,4 +144,142 @@ function renderCupGame({ title, n, mode, back }) {
 
   let dice = Array.from({ length: n }, randomDie);
   let locked = false;
-  let pickerOpen =
+  let pickerOpen = false;
+
+  function renderCup() {
+    layer.innerHTML = "";
+    dice.forEach((d) => layer.appendChild(createDie(d)));
+  }
+
+  function closeLid(animate) {
+    lid.style.transition = animate ? "transform .25s ease-out" : "none";
+    lid.style.transform = "translateY(0)";
+  }
+
+  /* 搖骰盅，只重擲指定嘅骰仔（indices），其餘保持不變 */
+  function shakeAndRoll(indices) {
+    if (locked) return;
+    locked = true;
+    closeLid(false);
+    wrap.classList.add("shaking");
+    setTimeout(() => {
+      indices.forEach((i) => { dice[i] = randomDie(); });
+      renderCup();
+      wrap.classList.remove("shaking");
+      locked = false;
+    }, 900);
+  }
+
+  const allIndices = () => dice.map((_, i) => i);
+
+  /* ----- 揀骰面板（幸運骰） ----- */
+  function openPicker() {
+    if (locked || pickerOpen) return;
+    pickerOpen = true;
+    closeLid(false);
+
+    const selected = new Set();
+    const overlay = document.createElement("div");
+    overlay.className = "overlay";
+    overlay.id = "overlay";
+    overlay.innerHTML = `
+      <div class="panel">
+        <h3>🎯 揀要重擲嘅骰仔</h3>
+        <p class="warn">⚠ 面板會顯示骰面，請遮住畫面，只畀自己睇。</p>
+        <div class="pick-dice" id="pick-dice"></div>
+        <div class="panel-actions" id="panel-actions"></div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const pickBox = overlay.querySelector("#pick-dice");
+    const actions = overlay.querySelector("#panel-actions");
+
+    function close() {
+      overlay.remove();
+      pickerOpen = false;
+    }
+
+    const rollBtn = makeButton("", "", () => {
+      const picked = [...selected];
+      close();
+      shakeAndRoll(picked);
+    });
+    const allBtn = makeButton("全選", "secondary", () => {
+      if (selected.size === dice.length) selected.clear();
+      else dice.forEach((_, i) => selected.add(i));
+      refresh();
+    });
+    const cancelBtn = makeButton("取消", "secondary", close);
+    actions.append(rollBtn, allBtn, cancelBtn);
+
+    function refresh() {
+      pickBox.innerHTML = "";
+      dice.forEach((d, i) => {
+        const el = createDie(d);
+        el.classList.toggle("selected", selected.has(i));
+        el.onclick = () => {
+          if (selected.has(i)) selected.delete(i);
+          else selected.add(i);
+          refresh();
+        };
+        pickBox.appendChild(el);
+      });
+      rollBtn.textContent = `🔄 重擲所選（${selected.size}）`;
+      rollBtn.disabled = selected.size === 0;
+      allBtn.textContent = selected.size === dice.length ? "取消全選" : "全選";
+    }
+
+    refresh();
+  }
+
+  /* ----- 拖拉骰盅蓋（滑鼠同觸控共用 pointer events） ----- */
+  let startY = null;
+  let maxLift = 0;
+
+  lid.addEventListener("pointerdown", (e) => {
+    if (locked || pickerOpen) return;
+    startY = e.clientY;
+    maxLift = wrap.offsetHeight * 0.9;
+    lid.setPointerCapture(e.pointerId);
+    lid.style.transition = "none";
+    lid.style.cursor = "grabbing";
+  });
+
+  lid.addEventListener("pointermove", (e) => {
+    if (startY === null) return;
+    const dy = Math.max(-maxLift, Math.min(0, e.clientY - startY));
+    lid.style.transform = `translateY(${dy}px)`;
+  });
+
+  function release() {
+    if (startY === null) return;
+    startY = null;
+    lid.style.cursor = "grab";
+    closeLid(true);
+  }
+
+  lid.addEventListener("pointerup", release);
+  lid.addEventListener("pointercancel", release);
+  lid.addEventListener("lostpointercapture", release);
+  lid.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  /* ----- 左下角重擲掣 ----- */
+  removeReroll();
+  removeOverlay();
+  const label = mode === "pick" ? "🎯 揀骰重擲" : "🔄 重擲";
+  const btn = makeButton(label, "reroll", () => {
+    if (mode === "pick") {
+      openPicker();
+    } else if (!locked && confirm("確定要重擲所有骰仔？")) {
+      shakeAndRoll(allIndices());
+    }
+  });
+  btn.id = "reroll-btn";
+  document.body.appendChild(btn);
+
+  shakeAndRoll(allIndices());
+}
+
+/* ========== 啟動 ========== */
+showMenu();
