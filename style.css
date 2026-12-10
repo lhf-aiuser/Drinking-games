@@ -233,3 +233,50 @@ table.score th, table.score td { padding: 8px; border-bottom: 1px solid #3b2f5c;
 }
 .chess-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 .chess-btns .btn { margin: 0; }
+/* ----- 跑馬仔 ----- */
+.rd { color: #ff6b6b; }
+.bet-card { background: #2a2145; border-radius: 12px; padding: 10px; margin: 10px 0; }
+.bet-name { font-weight: bold; margin-bottom: 8px; }
+.suit-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 6px; }
+.suit-btn {
+  width: 56px; height: 56px; border-radius: 12px;
+  border: 2px solid #4a3d73; background: #1b1433;
+  color: #fff; font-size: 28px; cursor: pointer;
+}
+.suit-btn.red { color: #ff6b6b; }
+.suit-btn.on { border-color: #ff4d8d; background: #3b2f5c; }
+
+.race { margin: 12px 0; }
+.race-row {
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 3px; margin: 4px 0;
+}
+.rcell {
+  height: 38px; border-radius: 6px; background: #2a2145;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: bold;
+}
+.rcell.finish { background: #4a3d73; }
+.rcell.hcard { background: #fff; color: #111; }
+.rcell.hcard.rd { color: #d32f2f; }
+.rcell.hcard.back { background: #5b3fa0; color: #c9b8ff; }
+.token {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #fff; color: #111; font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid #ffd166;
+}
+.token.rd { color: #d32f2f; }
+
+.lastwrap { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0; }
+.lastcard {
+  width: 64px; height: 90px; border-radius: 8px; background: #fff; color: #111;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: bold; box-shadow: 0 3px 8px rgba(0,0,0,.5);
+}
+.lastcard.rd { color: #d32f2f; }
+.bet-sum { font-size: 14px; color: #bdb2dd; margin: 8px 0; line-height: 1.7; }
+.res-row {
+  background: #2a2145; border-radius: 10px; padding: 10px;
+  margin: 8px 0; text-align: left; line-height: 1.7;
+}
