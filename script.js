@@ -1,10 +1,23 @@
 const app = document.getElementById("app");
 
+/* 設定：true = 每次重擲結果一定唔同上一次 */
+const AVOID_REPEAT = true;
+
 /* ========== 遊戲清單 ========== */
 const games = [
   { name: "🎲 大話骰", render: renderLiarSetup },
   { name: "🍀 幸運骰", render: renderLuckySetup },
 ];
+
+/* ========== 真亂數（即時產生） ========== */
+function randomInt(max) {
+  const limit = Math.floor(0x100000000 / max) * max;
+  const buf = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(buf);
+  } while (buf[0] >= limit);
+  return buf[0] % max;
+}
 
 /* ========== 共用工具 ========== */
 function makeButton(text, cls, handler) {
@@ -97,11 +110,8 @@ const PIPS = {
   6: [0, 2, 3, 5, 6, 8],
 };
 
-function randomDie() {
-  return {
-    v: Math.floor(Math.random() * 6) + 1,
-    rot: Math.floor(Math.random() * 40) - 20,
-  };
+function newDie(value) {
+  return { v: value, rot: randomInt(40) - 20 };
 }
 
 function createDie(die) {
@@ -120,7 +130,7 @@ function createDie(die) {
 function renderCupGame({ title, n, mode, back }) {
   const hint =
     mode === "pick"
-      ? "按住骰盅蓋向上拉睇骰，放手即蓋返。想重擲，撳左下角「揀骰重擲」，自己揀邊幾粒。"
+      ? "按住骰盅蓋向上拉睇骰，放手後蓋會保持打開，可以向下拉返合上。只有重擲先會自動合上。想重擲，撳左下角「揀骰重擲」。"
       : "用手指按住骰盅蓋向上拉，慢慢睇骰。一放手就會自動蓋返。";
 
   app.innerHTML = `
@@ -142,9 +152,10 @@ function renderCupGame({ title, n, mode, back }) {
   const layer = document.getElementById("dice-layer");
   const lid = document.getElementById("lid");
 
-  let dice = Array.from({ length: n }, randomDie);
+  let dice = Array.from({ length: n }, () => newDie(randomInt(6) + 1));
   let locked = false;
   let pickerOpen = false;
+  let currentY = 0;
 
   function renderCup() {
     layer.innerHTML = "";
@@ -152,17 +163,29 @@ function renderCupGame({ title, n, mode, back }) {
   }
 
   function closeLid(animate) {
+    currentY = 0;
     lid.style.transition = animate ? "transform .25s ease-out" : "none";
     lid.style.transform = "translateY(0)";
   }
 
+  /* 搖骰盅：搖完嗰一刻先即時產生新點數，只重擲指定嘅骰仔 */
   function shakeAndRoll(indices) {
-    if (locked) return;
+    if (locked || indices.length === 0) return;
     locked = true;
     closeLid(false);
     wrap.classList.add("shaking");
     setTimeout(() => {
-      indices.forEach((i) => { dice[i] = randomDie(); });
+      let values;
+      let tries = 0;
+      do {
+        values = indices.map(() => randomInt(6) + 1);
+        tries++;
+      } while (
+        AVOID_REPEAT &&
+        tries < 50 &&
+        indices.every((idx, k) => dice[idx].v === values[k])
+      );
+      indices.forEach((idx, k) => { dice[idx] = newDie(values[k]); });
       renderCup();
       wrap.classList.remove("shaking");
       locked = false;
@@ -171,10 +194,10 @@ function renderCupGame({ title, n, mode, back }) {
 
   const allIndices = () => dice.map((_, i) => i);
 
+  /* ----- 揀骰面板（幸運骰） ----- */
   function openPicker() {
     if (locked || pickerOpen) return;
     pickerOpen = true;
-    closeLid(false);
 
     const selected = new Set();
     const overlay = document.createElement("div");
@@ -231,12 +254,15 @@ function renderCupGame({ title, n, mode, back }) {
     refresh();
   }
 
+  /* ----- 拖拉骰盅蓋（滑鼠同觸控共用 pointer events） ----- */
   let startY = null;
+  let startOffset = 0;
   let maxLift = 0;
 
   lid.addEventListener("pointerdown", (e) => {
     if (locked || pickerOpen) return;
     startY = e.clientY;
+    startOffset = currentY;
     maxLift = wrap.offsetHeight * 0.9;
     lid.setPointerCapture(e.pointerId);
     lid.style.transition = "none";
@@ -245,15 +271,17 @@ function renderCupGame({ title, n, mode, back }) {
 
   lid.addEventListener("pointermove", (e) => {
     if (startY === null) return;
-    const dy = Math.max(-maxLift, Math.min(0, e.clientY - startY));
-    lid.style.transform = `translateY(${dy}px)`;
+    const dy = startOffset + (e.clientY - startY);
+    currentY = Math.max(-maxLift, Math.min(0, dy));
+    lid.style.transform = `translateY(${currentY}px)`;
   });
 
   function release() {
     if (startY === null) return;
     startY = null;
     lid.style.cursor = "grab";
-    closeLid(true);
+    /* 大話骰：放手即合；幸運骰：保持打開，直至重擲 */
+    if (mode === "all") closeLid(true);
   }
 
   lid.addEventListener("pointerup", release);
@@ -261,6 +289,7 @@ function renderCupGame({ title, n, mode, back }) {
   lid.addEventListener("lostpointercapture", release);
   lid.addEventListener("contextmenu", (e) => e.preventDefault());
 
+  /* ----- 左下角重擲掣 ----- */
   removeReroll();
   removeOverlay();
   const label = mode === "pick" ? "🎯 揀骰重擲" : "🔄 重擲";
